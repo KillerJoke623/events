@@ -1,0 +1,33 @@
+server:
+  port: 8080
+
+spring:
+  # Включаем виртуальные потоки (Project Loom) - фича новых версий Java
+  threads:
+    virtual:
+      enabled: true
+
+  datasource:
+    url: jdbc:postgresql://localhost:54320/asi_events # Твоя локальная БД
+    username: postgres
+    password: password # Твой пароль
+
+  jpa:
+    hibernate:
+      ddl-auto: validate # Структурой БД управляет Liquibase
+    show-sql: false
+
+  liquibase:
+    enabled: false
+    change-log: classpath:db/changelog/db.changelog-master.xml
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+# Настройки gRPC сервера (на каком порту он будет слушать запросы)
+grpc:
+  server:
+    port: 9090

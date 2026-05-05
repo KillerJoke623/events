@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package ru.ansi24.events.grpc;
+// Важная опция: генерировать классы в отдельных файлах, а не в одном гигантском
+option java_multiple_files = true;
+
+service EventRegistrationService {
+  rpc RegisterParticipant (RegistrationRequest) returns (RegistrationResponse);
+}
+
+message RegistrationRequest {
+  int64 event_id = 1;
+  string full_name = 2;
+  string email = 3;
+  string phone = 4;
+}
+
+message RegistrationResponse {
+  int64 registration_id = 1;
+  string status = 2;
+}
