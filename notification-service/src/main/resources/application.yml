@@ -1,0 +1,19 @@
+server:
+  port: 8081 # Чтобы не конфликтовать с портом 8080 первого сервиса
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: asi-notification-group
+      # Читаем все пропущенные сообщения с самого начала
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+
+# Твои данные от аккаунта Twilio (пока можно оставить фейковые)
+twilio:
+  account-sid: "AC_fake_sid_12345"
+  auth-token: "fake_token_12345"
+  phone-number: "+19876543210"
