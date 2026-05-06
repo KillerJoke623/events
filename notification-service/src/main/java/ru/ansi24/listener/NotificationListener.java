@@ -1,69 +1,87 @@
 package ru.ansi24.listener;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.twilio.Twilio;
-import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import ru.ansi24.dto.EmailNotificationEvent;
 import ru.ansi24.dto.SmsNotificationEvent;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @Service
 public class NotificationListener {
 
-    // Спринг сам даст нам этот парсер JSON
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final HttpClient httpClient = HttpClient.newHttpClient();
 
-    @Value("${twilio.account-sid}")
-    private String accountSid;
+    // Спринг сам даст нам инструмент для отправки писем
+    @Autowired
+    private JavaMailSender mailSender;
 
-    @Value("${twilio.auth-token}")
-    private String authToken;
+    // Берем почту отправителя из конфига
+    @Value("${spring.mail.username}")
+    private String fromEmail;
 
-    @Value("${twilio.phone-number}")
-    private String fromPhoneNumber;
+    @Value("${smsru.api-id}")
+    private String apiId;
 
-    @PostConstruct
-    public void initTwilio() {
-        Twilio.init(accountSid, authToken);
-        log.info("Twilio SDK инициализирован");
-    }
-
-    // Принимаем ПРОСТО СТРОКУ (String messageJson)
     @KafkaListener(topics = "email-notifications-topic")
     public void handleEmailEvent(String messageJson) {
         try {
-            // Превращаем текст в наш объект DTO
             EmailNotificationEvent event = objectMapper.readValue(messageJson, EmailNotificationEvent.class);
+            log.info(">>> НАЧИНАЮ ОТПРАВКУ EMAIL на {} <<<", event.email());
 
-            log.info(">>> ИМИТАЦИЯ ОТПРАВКИ EMAIL <<<");
-            log.info("Кому: {}", event.email());
-            log.info("Тема: {}", event.subject());
-            log.info("Текст:\n{}", event.body());
-            log.info("====================================");
+            // Создаем и отправляем настоящее письмо
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(event.email());
+            message.setSubject(event.subject());
+            message.setText(event.body());
+
+            mailSender.send(message);
+
+            log.info("Письмо успешно улетело!");
 
         } catch (Exception e) {
-            log.error("Не удалось прочитать сообщение: {}", messageJson, e);
+            log.error("Ошибка при отправке email: {}", e.getMessage());
         }
     }
 
-    // Принимаем ПРОСТО СТРОКУ (String messageJson)
     @KafkaListener(topics = "sms-notifications-topic")
     public void handleSmsEvent(String messageJson) {
         try {
             SmsNotificationEvent event = objectMapper.readValue(messageJson, SmsNotificationEvent.class);
 
-            log.info(">>> ОТПРАВКА SMS ЧЕРЕЗ TWILIO <<<");
-            log.info("Номер: {}", event.phone());
-            log.info("Текст: {}", event.message());
-            log.info("SMS успешно обработано.");
+            log.info(">>> ОТПРАВКА SMS ЧЕРЕЗ SMS.RU на {} <<<", event.phone());
+
+            String encodedMsg = URLEncoder.encode(event.message(), StandardCharsets.UTF_8);
+            String cleanPhone = event.phone().replace("+", "");
+
+            String url = String.format("https://sms.ru/sms/send?api_id=%s&to=%s&msg=%s&json=1",
+                    apiId, cleanPhone, encodedMsg);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            log.info("Ответ от SMS.ru: {}", response.body());
 
         } catch (Exception e) {
-            log.error("Не удалось прочитать сообщение: {}", messageJson, e);
+            log.error("Ошибка при отправке SMS: {}", e.getMessage());
         }
     }
 }

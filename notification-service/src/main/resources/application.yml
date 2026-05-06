@@ -2,6 +2,15 @@ server:
   port: 8081 # Чтобы не конфликтовать с портом 8080 первого сервиса
 
 spring:
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: "gaz200325@gmail.com" # Твоя реальная почта
+    password: "abxbemolreaprnvv" # Специальный пароль для приложений
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
@@ -12,8 +21,5 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 
-# Твои данные от аккаунта Twilio (пока можно оставить фейковые)
-twilio:
-  account-sid: "AC_fake_sid_12345"
-  auth-token: "fake_token_12345"
-  phone-number: "+19876543210"
+smsru:
+  api-id: "323BF40C-8CF8-51A9-EDB9-CA9CAFB31010" # Вставь сюда скопированный ключ
