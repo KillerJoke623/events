@@ -56,6 +56,7 @@ services:
 
   registration-service:
     build: ./registration-service
+    image: glebz1/asi-registration:latest
     container_name: asi-registration
     ports:
       - "8082:8082"
@@ -70,6 +71,7 @@ services:
 
   notification-service:
     build: ./notification-service
+    image: glebz1/asi-notification:latest
     container_name: asi-notification
     ports:
       - "8081:8081"
@@ -81,6 +83,7 @@ services:
 
   api-gateway:
     build: ./api-gateway
+    image: glebz1/asi-gateway:latest
     container_name: asi-gateway
     ports:
       - "8080:8080"

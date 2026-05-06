@@ -5,8 +5,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: "gaz200325@gmail.com" # Твоя реальная почта
-    password: "abxbemolreaprnvv" # Специальный пароль для приложений
+    username: ${MAIL_ADDRESS} # Твоя реальная почта
+    password: ${MAIL_PASSWORD} # Специальный пароль для приложений
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
@@ -22,4 +22,4 @@ spring:
 
 
 smsru:
-  api-id: "323BF40C-8CF8-51A9-EDB9-CA9CAFB31010" # Вставь сюда скопированный ключ
+  api-id: ${SMS_API_ID} # Вставь сюда скопированный ключ
