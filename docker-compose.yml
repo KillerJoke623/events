@@ -5,12 +5,11 @@ services:
     image: postgres:16-alpine
     container_name: asi-postgres
     ports:
-      - "54320:5432"
+      - "5433:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
       POSTGRES_DB: asi_events
-    # Добавляем healthcheck, чтобы liquibase дождался полной загрузки БД
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d asi_events"]
       interval: 5s
@@ -28,7 +27,7 @@ services:
         condition: service_healthy
     command:
       - --searchPath=/changesets
-      - --changelog-file=db.changelog-master.xml
+      - --changelog-file=master.xml # <--- ИСПРАВЛЕНО ИМЯ ФАЙЛА
       - --driver=org.postgresql.Driver
       - --url=jdbc:postgresql://postgres:5432/asi_events
       - --username=postgres
@@ -44,7 +43,8 @@ services:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      # <--- ИСПРАВЛЕНО: Теперь Кафка отдает сервисам свой докеровский адрес, а не localhost
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
@@ -52,6 +52,42 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    restart: unless-stopped
+
+  registration-service:
+    build: ./registration-service
+    container_name: asi-registration
+    ports:
+      - "8082:8082"
+      - "9090:9090"
+    depends_on:
+      - postgres
+      - kafka
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/asi_events
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    restart: unless-stopped
+
+  notification-service:
+    build: ./notification-service
+    container_name: asi-notification
+    ports:
+      - "8081:8081"
+    depends_on:
+      - kafka
+    environment:
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: asi-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - registration-service
+    environment:
+      - GRPC_CLIENT_REGISTRATION_SERVICE_ADDRESS=static://registration-service:9090
     restart: unless-stopped
 
 volumes:

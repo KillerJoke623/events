@@ -8,7 +8,7 @@ spring:
       enabled: true
 
   datasource:
-    url: jdbc:postgresql://localhost:54320/asi_events # Твоя локальная БД
+    url: jdbc:postgresql://localhost:5433/asi_events # Твоя локальная БД
     username: postgres
     password: password # Твой пароль
 
