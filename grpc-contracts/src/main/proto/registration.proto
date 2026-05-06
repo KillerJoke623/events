@@ -47,3 +47,19 @@ message EventResponse {
 message EventListResponse {
   repeated EventResponse events = 1; // Список мероприятий
 }
+
+// --- 3. СЕРВИС ПОЛЬЗОВАТЕЛЕЙ (Для проверки паролей в Gateway) ---
+service UserService {
+  rpc GetUserByUsername (UserRequest) returns (UserResponse);
+}
+
+message UserRequest {
+  string username = 1;
+}
+
+message UserResponse {
+  bool found = 1;
+  string username = 2;
+  string password = 3; // Хэшированный пароль из БД
+  string role = 4;
+}

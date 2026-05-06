@@ -5,6 +5,6 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
 
-    <include file="schema/01-init-schema.sql"/>
+    <includeAll path="schema/" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

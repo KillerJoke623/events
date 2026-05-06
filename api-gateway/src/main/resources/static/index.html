@@ -4,21 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Мероприятия АСИ</title>
-    <!-- Подключаем Bootstrap для красивого дизайна -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
 
 <nav class="navbar navbar-dark bg-primary text-white mb-4">
-    <div class="container">
+    <div class="container d-flex justify-content-between">
         <span class="navbar-brand mb-0 h1">Агентство Социальных Инициатив</span>
+        <!-- Кнопка админа в шапке -->
+        <button class="btn btn-light btn-sm" onclick="openAdminModal()">Добавить мероприятие</button>
     </div>
 </nav>
 
 <div class="container">
     <h2 class="mb-4">Предстоящие мероприятия</h2>
-
-    <!-- Сюда с помощью JavaScript будут подгружаться карточки мероприятий -->
     <div id="events-container" class="row">
         <div class="spinner-border text-primary" role="status">
             <span class="visually-hidden">Загрузка...</span>
@@ -26,7 +25,7 @@
     </div>
 </div>
 
-<!-- Модальное окно (Попап) для регистрации -->
+<!-- Модальное окно (Регистрация пользователя) -->
 <div class="modal fade" id="registerModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -47,7 +46,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Телефон</label>
-                        <input type="text" class="form-control" id="phone" value="+7" required>
+                        <input type="text" class="form-control" id="phone" value="7" required>
                     </div>
                     <div id="alertBox" class="alert d-none"></div>
                     <button type="submit" class="btn btn-success w-100">Зарегистрироваться</button>
@@ -57,9 +56,65 @@
     </div>
 </div>
 
+<!-- Модальное окно (Создание мероприятия - Админка) -->
+<div class="modal fade" id="adminModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title">Создать новое мероприятие</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="adminForm">
+                    <div class="mb-3">
+                        <label class="form-label">Название мероприятия</label>
+                        <input type="text" class="form-control" id="eventTitle" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Описание</label>
+                        <textarea class="form-control" id="eventDesc"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col mb-3">
+                            <label class="form-label">Начало</label>
+                            <input type="datetime-local" class="form-control" id="eventStart" required>
+                        </div>
+                        <div class="col mb-3">
+                            <label class="form-label">Конец</label>
+                            <input type="datetime-local" class="form-control" id="eventEnd" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col mb-3">
+                            <label class="form-label">Место проведения</label>
+                            <input type="text" class="form-control" id="eventLocation">
+                        </div>
+                        <div class="col mb-3">
+                            <label class="form-label">Количество мест</label>
+                            <input type="number" class="form-control" id="eventCapacity" required>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6 class="text-danger">Подтверждение прав администратора</h6>
+                    <div class="row">
+                        <div class="col mb-3">
+                            <input type="text" class="form-control" id="adminUser" placeholder="Логин" required>
+                        </div>
+                        <div class="col mb-3">
+                            <input type="password" class="form-control" id="adminPass" placeholder="Пароль" required>
+                        </div>
+                    </div>
+                    <div id="adminAlertBox" class="alert d-none"></div>
+                    <button type="submit" class="btn btn-dark w-100">Сохранить мероприятие</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    // Как только страница загрузилась - идем запрашивать список мероприятий у нашего шлюза
+    // --- ЛОГИКА ЗАГРУЗКИ И РЕГИСТРАЦИИ (Осталась без изменений) ---
     document.addEventListener("DOMContentLoaded", loadEvents);
 
     async function loadEvents() {
@@ -75,17 +130,15 @@
             }
 
             events.forEach(event => {
-                // Преобразуем дату в читаемый вид
                 const date = new Date(event.start_time).toLocaleString('ru-RU');
-
                 const card = `
                     <div class="col-md-4 mb-4">
-                        <div class="card h-100 shadow-sm">
+                        <div class="card h-100 shadow-sm border-0">
                             <div class="card-body">
-                                <h5 class="card-title">${event.title}</h5>
-                                <h6 class="card-subtitle mb-2 text-muted">${date}</h6>
-                                <p class="card-text">Свободных мест: <strong>${event.capacity}</strong></p>
-                                <button class="btn btn-outline-primary" onclick="openModal(${event.id})">Принять участие</button>
+                                <h5 class="card-title text-primary">${event.title}</h5>
+                                <h6 class="card-subtitle mb-3 text-muted">📅 ${date}</h6>
+                                <p class="card-text">Свободных мест: <span class="badge bg-success">${event.capacity}</span></p>
+                                <button class="btn btn-outline-primary w-100" onclick="openModal(${event.id})">Принять участие</button>
                             </div>
                         </div>
                     </div>
@@ -93,7 +146,7 @@
                 container.innerHTML += card;
             });
         } catch (error) {
-            console.error('Ошибка загрузки мероприятий:', error);
+            console.error('Ошибка:', error);
         }
     }
 
@@ -102,14 +155,12 @@
 
     function openModal(eventId) {
         document.getElementById('eventId').value = eventId;
-        alertBox.className = 'alert d-none'; // Прячем старые ошибки
+        alertBox.className = 'alert d-none';
         registerModal.show();
     }
 
-    // Обработка формы регистрации
     document.getElementById('registerForm').addEventListener('submit', async function(e) {
-        e.preventDefault(); // Останавливаем перезагрузку страницы
-
+        e.preventDefault();
         const payload = {
             event_id: document.getElementById('eventId').value,
             full_name: document.getElementById('fullName').value,
@@ -118,22 +169,19 @@
         };
 
         try {
-            // Отправляем POST запрос в наш API Gateway
             const response = await fetch('/api/v1/registrations', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-
             const result = await response.json();
-
             alertBox.classList.remove('d-none', 'alert-success', 'alert-danger');
 
             if (response.ok && result.status === 'SUCCESS') {
                 alertBox.classList.add('alert-success');
-                alertBox.innerText = 'Успешно! Билет и ссылка отправлены на почту.';
+                alertBox.innerText = 'Успешно! Билет отправлен на почту.';
                 loadEvents();
-                setTimeout(() => registerModal.hide(), 2000); // Закрываем окно через 2 сек
+                setTimeout(() => registerModal.hide(), 2000);
             } else {
                 alertBox.classList.add('alert-danger');
                 alertBox.innerText = result.status || 'Произошла ошибка';
@@ -141,7 +189,73 @@
         } catch (error) {
             alertBox.classList.remove('d-none');
             alertBox.classList.add('alert-danger');
-            alertBox.innerText = 'Ошибка сервера. Попробуйте позже.';
+            alertBox.innerText = 'Ошибка сервера.';
+        }
+    });
+
+    // --- НОВАЯ ЛОГИКА АДМИНКИ ---
+    const adminModal = new bootstrap.Modal(document.getElementById('adminModal'));
+    const adminAlertBox = document.getElementById('adminAlertBox');
+
+    function openAdminModal() {
+        adminAlertBox.className = 'alert d-none';
+        adminModal.show();
+    }
+
+    document.getElementById('adminForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const user = document.getElementById('adminUser').value;
+        const pass = document.getElementById('adminPass').value;
+
+        // Поле datetime-local в HTML не передает секунды, если они равны :00.
+        // Сервер ожидает строгий ISO формат. Добавляем секунды искусственно.
+        let start = document.getElementById('eventStart').value;
+        let end = document.getElementById('eventEnd').value;
+        if (start.length === 16) start += ':00';
+        if (end.length === 16) end += ':00';
+
+        const payload = {
+            title: document.getElementById('eventTitle').value,
+            description: document.getElementById('eventDesc').value,
+            start_time: start,
+            end_time: end,
+            location: document.getElementById('eventLocation').value,
+            capacity: document.getElementById('eventCapacity').value
+        };
+
+        try {
+            const response = await fetch('/api/v1/admin/events', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    // Превращаем логин:пароль в Base64 для Basic Auth
+                    'Authorization': 'Basic ' + btoa(user + ':' + pass)
+                },
+                body: JSON.stringify(payload)
+            });
+
+            adminAlertBox.classList.remove('d-none', 'alert-success', 'alert-danger');
+
+            if (response.ok) {
+                adminAlertBox.classList.add('alert-success');
+                adminAlertBox.innerText = 'Мероприятие успешно создано!';
+                loadEvents(); // Сразу перерисовываем список мероприятий!
+                setTimeout(() => {
+                    adminModal.hide();
+                    document.getElementById('adminForm').reset();
+                }, 1500);
+            } else if (response.status === 401) {
+                adminAlertBox.classList.add('alert-danger');
+                adminAlertBox.innerText = 'Ошибка: Неверный логин или пароль!';
+            } else {
+                adminAlertBox.classList.add('alert-danger');
+                adminAlertBox.innerText = 'Ошибка при сохранении.';
+            }
+        } catch (error) {
+            adminAlertBox.classList.remove('d-none');
+            adminAlertBox.classList.add('alert-danger');
+            adminAlertBox.innerText = 'Ошибка соединения с сервером.';
         }
     });
 </script>
