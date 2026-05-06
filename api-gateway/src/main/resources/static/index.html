@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мероприятия АСИ</title>
+    <!-- Подключаем Bootstrap для красивого дизайна -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary text-white mb-4">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1">Агентство Социальных Инициатив</span>
+    </div>
+</nav>
+
+<div class="container">
+    <h2 class="mb-4">Предстоящие мероприятия</h2>
+
+    <!-- Сюда с помощью JavaScript будут подгружаться карточки мероприятий -->
+    <div id="events-container" class="row">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Загрузка...</span>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно (Попап) для регистрации -->
+<div class="modal fade" id="registerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Регистрация на мероприятие</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="registerForm">
+                    <input type="hidden" id="eventId">
+                    <div class="mb-3">
+                        <label class="form-label">ФИО</label>
+                        <input type="text" class="form-control" id="fullName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Телефон</label>
+                        <input type="text" class="form-control" id="phone" value="+7" required>
+                    </div>
+                    <div id="alertBox" class="alert d-none"></div>
+                    <button type="submit" class="btn btn-success w-100">Зарегистрироваться</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Как только страница загрузилась - идем запрашивать список мероприятий у нашего шлюза
+    document.addEventListener("DOMContentLoaded", loadEvents);
+
+    async function loadEvents() {
+        try {
+            const response = await fetch('/api/v1/events');
+            const events = await response.json();
+            const container = document.getElementById('events-container');
+            container.innerHTML = '';
+
+            if (events.length === 0) {
+                container.innerHTML = '<p>Мероприятий пока нет.</p>';
+                return;
+            }
+
+            events.forEach(event => {
+                // Преобразуем дату в читаемый вид
+                const date = new Date(event.start_time).toLocaleString('ru-RU');
+
+                const card = `
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title">${event.title}</h5>
+                                <h6 class="card-subtitle mb-2 text-muted">${date}</h6>
+                                <p class="card-text">Свободных мест: <strong>${event.capacity}</strong></p>
+                                <button class="btn btn-outline-primary" onclick="openModal(${event.id})">Принять участие</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        } catch (error) {
+            console.error('Ошибка загрузки мероприятий:', error);
+        }
+    }
+
+    const registerModal = new bootstrap.Modal(document.getElementById('registerModal'));
+    const alertBox = document.getElementById('alertBox');
+
+    function openModal(eventId) {
+        document.getElementById('eventId').value = eventId;
+        alertBox.className = 'alert d-none'; // Прячем старые ошибки
+        registerModal.show();
+    }
+
+    // Обработка формы регистрации
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+        e.preventDefault(); // Останавливаем перезагрузку страницы
+
+        const payload = {
+            event_id: document.getElementById('eventId').value,
+            full_name: document.getElementById('fullName').value,
+            email: document.getElementById('email').value,
+            phone: document.getElementById('phone').value
+        };
+
+        try {
+            // Отправляем POST запрос в наш API Gateway
+            const response = await fetch('/api/v1/registrations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+
+            alertBox.classList.remove('d-none', 'alert-success', 'alert-danger');
+
+            if (response.ok && result.status === 'SUCCESS') {
+                alertBox.classList.add('alert-success');
+                alertBox.innerText = 'Успешно! Билет и ссылка отправлены на почту.';
+                loadEvents();
+                setTimeout(() => registerModal.hide(), 2000); // Закрываем окно через 2 сек
+            } else {
+                alertBox.classList.add('alert-danger');
+                alertBox.innerText = result.status || 'Произошла ошибка';
+            }
+        } catch (error) {
+            alertBox.classList.remove('d-none');
+            alertBox.classList.add('alert-danger');
+            alertBox.innerText = 'Ошибка сервера. Попробуйте позже.';
+        }
+    });
+</script>
+</body>
+</html>

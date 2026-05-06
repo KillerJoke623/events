@@ -1,0 +1,9 @@
+server:
+  port: 8080
+
+# Настраиваем gRPC-клиент (куда шлюзу отправлять запросы)
+grpc:
+  client:
+    registration-service:
+      address: 'static://localhost:9090'
+      negotiation-type: plaintext # Без SSL

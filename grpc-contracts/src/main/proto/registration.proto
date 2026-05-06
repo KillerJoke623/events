@@ -19,3 +19,31 @@ message RegistrationResponse {
   int64 registration_id = 1;
   string status = 2;
 }
+
+// --- 2. НОВЫЙ СЕРВИС МЕРОПРИЯТИЙ (CRUD для Админа) ---
+service EventManagementService {
+  rpc CreateEvent (CreateEventRequest) returns (EventResponse);
+  rpc GetAllEvents (Empty) returns (EventListResponse);
+}
+
+message Empty {}
+
+message CreateEventRequest {
+  string title = 1;
+  string description = 2;
+  string start_time = 3; // Формат ISO, например: 2026-05-10T15:00:00
+  string end_time = 4;
+  string location = 5;
+  int32 capacity = 6;
+}
+
+message EventResponse {
+  int64 id = 1;
+  string title = 2;
+  string start_time = 3;
+  int32 capacity = 4;
+}
+
+message EventListResponse {
+  repeated EventResponse events = 1; // Список мероприятий
+}
